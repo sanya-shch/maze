@@ -7,8 +7,13 @@ import { isTree } from "../src/core/objects";
 const levelWithColumn = (input: number[]) => {
   const column = [...input, ...Array<number>(Math.max(0, 3 - input.length)).fill(0)];
   return parseLevel({
-    version: 2, id: "a", name: "A", width: 3, height: column.length,
-    start: { x: 0, y: 0 }, finish: null,
+    version: 2,
+    id: "a",
+    name: "A",
+    width: 3,
+    height: column.length,
+    start: { x: 0, y: 0 },
+    finish: null,
     ground: column.map(() => [17, 17, 17]),
     objects: column.map((kind) => [0, kind, 0]),
   });

@@ -6,11 +6,7 @@
  * - Otherwise the player stays in the middle of the screen, and the camera
  *   stops at the world edges so the player walks to the border instead.
  */
-export function cameraOffset(
-  playerCenter: number,
-  viewSize: number,
-  worldSize: number,
-): number {
+export function cameraOffset(playerCenter: number, viewSize: number, worldSize: number): number {
   if (worldSize <= viewSize) return (viewSize - worldSize) / 2;
   const centered = viewSize / 2 - playerCenter;
   return Math.min(0, Math.max(viewSize - worldSize, centered));

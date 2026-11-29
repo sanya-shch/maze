@@ -4,8 +4,13 @@ import { parseLevel } from "../src/core/level";
 import { Direction } from "../src/core/types";
 
 const level = parseLevel({
-  version: 2, id: "g", name: "G", width: 5, height: 3,
-  start: { x: 0, y: 1 }, finish: { x: 4, y: 1 },
+  version: 2,
+  id: "g",
+  name: "G",
+  width: 5,
+  height: 3,
+  start: { x: 0, y: 1 },
+  finish: { x: 4, y: 1 },
   ground: Array.from({ length: 3 }, () => Array<number>(5).fill(17)),
   objects: [
     [0, 0, 0, 0, 0],

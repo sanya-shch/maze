@@ -27,7 +27,9 @@ function snapshot(level: Level): string {
 describe("generateLevel", () => {
   it("is deterministic for a seed and varies between seeds", () => {
     expect(snapshot(generateLevel("abc", "normal"))).toBe(snapshot(generateLevel("abc", "normal")));
-    expect(snapshot(generateLevel("abc", "normal"))).not.toBe(snapshot(generateLevel("abd", "normal")));
+    expect(snapshot(generateLevel("abc", "normal"))).not.toBe(
+      snapshot(generateLevel("abd", "normal")),
+    );
     expect(snapshot(generateLevel("abc", "easy"))).not.toBe(snapshot(generateLevel("abc", "hard")));
   });
 

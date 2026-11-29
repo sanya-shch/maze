@@ -84,7 +84,11 @@ describe("LevelEditor", () => {
   it("reports an unreachable finish", () => {
     const editor = LevelEditor.blank(15, 15);
     const { finish } = editor.data;
-    for (const [dx, dy] of [[-1, 0], [1, 0], [0, 1]] as const) {
+    for (const [dx, dy] of [
+      [-1, 0],
+      [1, 0],
+      [0, 1],
+    ] as const) {
       editor.apply(rock, finish!.x + dx, finish!.y + dy);
     }
     const issues = editor.validate();
@@ -96,9 +100,7 @@ describe("LevelEditor", () => {
     const editor = LevelEditor.blank(15, 15);
     editor.apply(tree, 5, 5);
     expect(findSingleTrees(editor.level)).toEqual([{ x: 5, y: 5 }]);
-    expect(editor.validate()).toEqual([
-      expect.objectContaining({ severity: "warning" }),
-    ]);
+    expect(editor.validate()).toEqual([expect.objectContaining({ severity: "warning" })]);
     editor.apply(tree, 5, 6);
     expect(editor.validate()).toEqual([]);
   });

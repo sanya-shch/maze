@@ -72,7 +72,15 @@ export class HomeScreen implements Screen {
           titleLine("Game"),
         ),
         el("div", { className: "home__zone" }, canvas),
-        el("div", { className: "home__actions" }, playButton, randomButton, difficultyButton, editorButton, skinButton),
+        el(
+          "div",
+          { className: "home__actions" },
+          playButton,
+          randomButton,
+          difficultyButton,
+          editorButton,
+          skinButton,
+        ),
         el("p", {
           className: "info",
           text: "SPACE: change skin | ENTER: play | R: random maze | E: map editor",
