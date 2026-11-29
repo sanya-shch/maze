@@ -90,7 +90,7 @@ export class Game {
     this.stepParity ^= 1;
 
     const { finish } = this.level;
-    if (finish && finish.x === this.from.x && finish.y === this.from.y) {
+    if (finish?.x === this.from.x && finish.y === this.from.y) {
       this.status = "finished";
       this.events.onFinish?.();
     }

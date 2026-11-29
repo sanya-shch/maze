@@ -17,6 +17,8 @@ import { GameScreen, type GameScreenConfig } from "./game-screen";
 import { HomeScreen } from "./home-screen";
 import type { Screen } from "./screen";
 
+const APP_TITLE = "The MAZE Game";
+
 type Session =
   | { kind: "classic"; index: number }
   | { kind: "random"; seed: string; difficulty: Difficulty }
@@ -77,20 +79,29 @@ export class App {
     else this.showHome();
   }
 
-  private show(create: (assets: Assets) => Screen): void {
+  private show(title: string, create: (assets: Assets) => Screen): void {
     if (!this.assets) return;
     this.current?.destroy();
     this.current = create(this.assets);
+    document.title = title === APP_TITLE ? APP_TITLE : `${title} · ${APP_TITLE}`;
+    // The old screen's DOM is gone, so focus would fall back to <body>: move it to the new screen.
+    this.root.querySelector("main")?.focus({ preventScroll: true });
   }
 
   showHome(): void {
     this.show(
+      APP_TITLE,
       (assets) =>
         new HomeScreen(this.root, assets, loadSkin(), loadDifficulty(), {
-          onPlay: () => this.showGame({ kind: "classic", index: 0 }),
-          onRandom: (difficulty) =>
-            this.showGame({ kind: "random", seed: randomSeed(), difficulty }),
-          onEditor: () => this.showEditor(),
+          onPlay: () => {
+            this.showGame({ kind: "classic", index: 0 });
+          },
+          onRandom: (difficulty) => {
+            this.showGame({ kind: "random", seed: randomSeed(), difficulty });
+          },
+          onEditor: () => {
+            this.showEditor();
+          },
         }),
     );
   }
@@ -99,19 +110,28 @@ export class App {
     this.editor ??= new LevelEditor(loadDraft() ?? LevelEditor.blank(27, 27).data);
     const editor = this.editor;
     this.show(
+      "Map editor",
       (assets) =>
         new EditorScreen(this.root, assets, loadSkin(), editor, {
-          onExit: () => this.showHome(),
-          onTest: (level) => this.showGame({ kind: "test", level }),
+          onExit: () => {
+            this.showHome();
+          },
+          onTest: (level) => {
+            this.showGame({ kind: "test", level });
+          },
         }),
     );
   }
 
   private showGame(session: Session): void {
-    this.show((assets) => {
-      const { config, onContinue, onExit } = this.describe(session);
+    const { config, onContinue, onExit } = this.describe(session);
+    this.show(config.level.name, (assets) => {
       return new GameScreen(this.root, assets, loadSkin(), config, {
-        onExit: onExit ?? (() => this.showHome()),
+        onExit:
+          onExit ??
+          (() => {
+            this.showHome();
+          }),
         onContinue,
       });
     });
@@ -130,8 +150,12 @@ export class App {
           exitLabel: "← Back to editor",
           finishLabel: "Back to the editor",
         },
-        onContinue: () => this.showEditor(),
-        onExit: () => this.showEditor(),
+        onContinue: () => {
+          this.showEditor();
+        },
+        onExit: () => {
+          this.showEditor();
+        },
       };
     }
 
@@ -143,8 +167,9 @@ export class App {
           exitLabel: "The MAZE Game",
           finishLabel: "Next maze",
         },
-        onContinue: () =>
-          this.showGame({ kind: "random", seed: randomSeed(), difficulty: session.difficulty }),
+        onContinue: () => {
+          this.showGame({ kind: "random", seed: randomSeed(), difficulty: session.difficulty });
+        },
       };
     }
 
@@ -158,8 +183,10 @@ export class App {
         exitLabel: "The MAZE Game",
         finishLabel: isLast ? "To the main one" : "Next level",
       },
-      onContinue: () =>
-        isLast ? this.showHome() : this.showGame({ kind: "classic", index: session.index + 1 }),
+      onContinue: () => {
+        if (isLast) this.showHome();
+        else this.showGame({ kind: "classic", index: session.index + 1 });
+      },
     };
   }
 }

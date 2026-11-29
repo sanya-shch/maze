@@ -109,13 +109,14 @@ export class Renderer {
     // The player is inserted at their own row, so objects south of the player
     // cover them and objects north of the player do not.
     const playerRow = Math.round(position.y);
-    let playerDrawn = false;
-    this.drawObjects(level, view, (row) => {
-      if (row !== playerRow) return;
+    const drawPlayer = (): void => {
       this.drawSprite(position, game.facing, game.animationFrame, view);
-      playerDrawn = true;
+    };
+    this.drawObjects(level, view, (row) => {
+      if (row === playerRow) drawPlayer();
     });
-    if (!playerDrawn) this.drawSprite(position, game.facing, game.animationFrame, view);
+    // The player's row can lie outside the drawn rows (edge cases while the camera is clamped).
+    if (playerRow < view.firstRow || playerRow > view.lastRow) drawPlayer();
 
     if (this.vignette) {
       ctx.fillStyle = this.vignette;

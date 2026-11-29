@@ -48,9 +48,9 @@ export interface GameScreenConfig {
 }
 
 export interface GameCallbacks {
-  onExit(): void;
+  onExit: () => void;
   // Called when the finish countdown ends.
-  onContinue(): void;
+  onContinue: () => void;
 }
 
 export class GameScreen implements Screen {
@@ -82,12 +82,27 @@ export class GameScreen implements Screen {
     if (config.subtitle)
       hud.append(el("p", { className: "game__subtitle", text: config.subtitle }));
 
-    root.replaceChildren(el("main", { className: "game" }, canvas, hud, this.createDpad()));
+    root.replaceChildren(
+      el(
+        "main",
+        { className: "game", attrs: { tabindex: "-1" } },
+        el("h1", { className: "sr-only", text: level.name }),
+        canvas,
+        hud,
+        this.createDpad(),
+      ),
+    );
 
-    const game = new Game(level, { onFinish: () => this.showFinish() });
+    const game = new Game(level, {
+      onFinish: () => {
+        this.showFinish();
+      },
+    });
     const renderer = new Renderer(canvas, assets, skin);
 
-    this.resizeObserver = new ResizeObserver(() => renderer.resize(level.width, level.height));
+    this.resizeObserver = new ResizeObserver(() => {
+      renderer.resize(level.width, level.height);
+    });
     this.resizeObserver.observe(canvas);
     renderer.resize(level.width, level.height);
 
@@ -106,7 +121,7 @@ export class GameScreen implements Screen {
 
   // On-screen arrows, shown only on touch devices (see CSS).
   private createDpad(): HTMLElement {
-    const buttons: Array<[string, string, Direction]> = [
+    const buttons: [string, string, Direction][] = [
       ["up", "▲", Direction.Up],
       ["left", "◀", Direction.Left],
       ["right", "▶", Direction.Right],
@@ -123,7 +138,9 @@ export class GameScreen implements Screen {
         event.preventDefault();
         this.keyboard.press(direction);
       };
-      const release = (): void => this.keyboard.release(direction);
+      const release = (): void => {
+        this.keyboard.release(direction);
+      };
       button.addEventListener("pointerdown", press);
       button.addEventListener("pointerup", release);
       button.addEventListener("pointercancel", release);
@@ -135,17 +152,26 @@ export class GameScreen implements Screen {
 
   private showFinish(): void {
     let seconds = FINISH_COUNTDOWN_SECONDS;
-    const text = el("div", { className: "finish-text", attrs: { role: "status" } });
+    // The visible countdown ticks every second; screen readers get one calm announcement instead.
+    const text = el("div", { className: "finish-text", attrs: { "aria-hidden": "true" } });
+    const announcement = el("p", {
+      className: "sr-only",
+      text: `Congratulations! ${this.config.finishLabel} in ${String(FINISH_COUNTDOWN_SECONDS)} seconds.`,
+      attrs: { role: "status" },
+    });
     const render = (): void => {
-      text.textContent = `Congratulations!!! ${this.config.finishLabel} in ${seconds}.`;
+      text.textContent = `Congratulations!!! ${this.config.finishLabel} in ${String(seconds)}.`;
     };
     render();
 
-    this.root.querySelector(".game")?.append(createConfetti(), text);
+    this.root.querySelector(".game")?.append(createConfetti(), text, announcement);
 
     this.countdownTimer = window.setInterval(() => {
       seconds -= 1;
-      if (seconds > 0) return render();
+      if (seconds > 0) {
+        render();
+        return;
+      }
       window.clearInterval(this.countdownTimer);
       this.callbacks.onContinue();
     }, 1000);

@@ -134,7 +134,8 @@ export class LevelEditor {
     const objects = d.objects[y] as number[];
     const onWater = BLOCKING_GROUND.has((d.ground[y] as number[])[x] as number);
     const isStart = d.start.x === x && d.start.y === y;
-    const isFinish = d.finish?.x === x && d.finish?.y === y;
+    const { finish } = d;
+    const isFinish = finish !== null && finish.x === x && finish.y === y;
 
     switch (tool.kind) {
       case "object": {

@@ -11,5 +11,7 @@ export function startLoop(frame: (deltaMs: number) => void): () => void {
   };
   handle = requestAnimationFrame(tick);
 
-  return () => cancelAnimationFrame(handle);
+  return () => {
+    cancelAnimationFrame(handle);
+  };
 }

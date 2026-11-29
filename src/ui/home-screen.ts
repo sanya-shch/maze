@@ -12,7 +12,8 @@ import type { Screen } from "./screen";
 
 function titleLine(value: string): HTMLElement {
   const line = el("div", { className: "text", attrs: { "aria-hidden": "true" } });
-  [...value].forEach((char, i) => {
+  for (let i = 0; i < value.length; i++) {
+    const char = value.charAt(i); // the title is plain ASCII
     const letter = el(
       "div",
       { className: "letter" },
@@ -22,14 +23,14 @@ function titleLine(value: string): HTMLElement {
     );
     letter.style.setProperty("--delay", `${i * 0.2}s`);
     line.append(letter);
-  });
+  }
   return line;
 }
 
 export interface HomeCallbacks {
-  onPlay(): void;
-  onRandom(difficulty: Difficulty): void;
-  onEditor(): void;
+  onPlay: () => void;
+  onRandom: (difficulty: Difficulty) => void;
+  onEditor: () => void;
 }
 
 export class HomeScreen implements Screen {
@@ -63,7 +64,7 @@ export class HomeScreen implements Screen {
     root.replaceChildren(
       el(
         "main",
-        { className: "home" },
+        { className: "home", attrs: { tabindex: "-1" } },
         el(
           "h1",
           { className: "title-block", attrs: { "aria-label": "The MAZE Game" } },
@@ -102,7 +103,9 @@ export class HomeScreen implements Screen {
       saveDifficulty(this.difficulty);
       renderDifficulty();
     };
-    const playRandom = (): void => callbacks.onRandom(this.difficulty);
+    const playRandom = (): void => {
+      callbacks.onRandom(this.difficulty);
+    };
 
     this.keyboard = new Keyboard({
       onEnter: callbacks.onPlay,
@@ -118,7 +121,9 @@ export class HomeScreen implements Screen {
     editorButton.addEventListener("click", callbacks.onEditor);
     skinButton.addEventListener("click", changeSkin);
 
-    this.resizeObserver = new ResizeObserver(() => renderer.resize(width, height));
+    this.resizeObserver = new ResizeObserver(() => {
+      renderer.resize(width, height);
+    });
     this.resizeObserver.observe(canvas);
     renderer.resize(width, height);
 

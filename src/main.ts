@@ -1,3 +1,4 @@
+import "@fontsource/raleway/latin-900.css"; // self-hosted: no requests to third-party font servers
 import "./styles/base.css";
 import "./styles/home.css";
 import "./styles/game.css";

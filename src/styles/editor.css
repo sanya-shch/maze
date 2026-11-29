@@ -87,7 +87,7 @@
 }
 .issue--error::before {
   content: "✗ ";
-  color: #ff7b7b;
+  color: #ff9090;
 }
 .issue--warning::before {
   content: "⚠ ";

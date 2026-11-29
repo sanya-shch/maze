@@ -115,7 +115,7 @@ function carveMaze(cells: number, braid: number, rng: Rng): Layout {
   const size = cells * 2 + 1;
   const open = Array.from({ length: size }, () => Array<boolean>(size).fill(false));
   const visited = new Uint8Array(cells * cells);
-  const stack: Array<[number, number]> = [[rng.int(cells), rng.int(cells)]];
+  const stack: [number, number][] = [[rng.int(cells), rng.int(cells)]];
   visited[(stack[0] as [number, number])[1] * cells + (stack[0] as [number, number])[0]] = 1;
   (open[(stack[0] as [number, number])[1] * 2 + 1] as boolean[])[
     (stack[0] as [number, number])[0] * 2 + 1
