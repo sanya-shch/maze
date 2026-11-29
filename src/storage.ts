@@ -1,5 +1,6 @@
 import { DEFAULT_SKIN, SKINS, type SkinId } from "./config";
 import { DIFFICULTY_ORDER, type Difficulty, isDifficulty } from "./core/generator";
+import { type LevelData, parseLevelData } from "./core/level";
 
 const SKIN_KEY = "maze:skin";
 const DIFFICULTY_KEY = "maze:difficulty";
@@ -52,4 +53,27 @@ export function saveDifficulty(difficulty: Difficulty): void {
 export function nextDifficulty(current: Difficulty): Difficulty {
   const index = DIFFICULTY_ORDER.indexOf(current);
   return DIFFICULTY_ORDER[(index + 1) % DIFFICULTY_ORDER.length] ?? DEFAULT_DIFFICULTY;
+}
+
+const DRAFT_KEY = "maze:draft";
+const MAX_DRAFT_CHARS = 500_000;
+
+// The editor's autosaved map. Validated on load: storage content is untrusted.
+export function loadDraft(): LevelData | null {
+  try {
+    const raw = window.localStorage.getItem(DRAFT_KEY);
+    if (!raw || raw.length > MAX_DRAFT_CHARS) return null;
+    return parseLevelData(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+export function saveDraft(data: LevelData): void {
+  try {
+    const text = JSON.stringify(data);
+    if (text.length <= MAX_DRAFT_CHARS) window.localStorage.setItem(DRAFT_KEY, text);
+  } catch {
+    // Ignore: the draft simply won't persist.
+  }
 }

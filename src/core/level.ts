@@ -56,6 +56,11 @@ export class Level {
     }
   }
 
+  // A deep copy of the underlying data, safe to edit.
+  toData(): LevelData {
+    return structuredClone(this.data);
+  }
+
   inBounds(x: number, y: number): boolean {
     return x >= 0 && y >= 0 && x < this.width && y < this.height;
   }
@@ -116,10 +121,11 @@ function readGrid(
 }
 
 /**
- * Validates untrusted JSON (bundled files today, user-imported maps tomorrow)
- * and turns it into a `Level`.
+ * Structural validation of untrusted JSON (bundled files, imported maps, saved
+ * drafts). Does not require start/finish to be walkable, so an editor can keep
+ * and show a map that is not playable yet.
  */
-export function parseLevel(raw: unknown): Level {
+export function parseLevelData(raw: unknown): LevelData {
   if (!isRecord(raw)) fail("root must be an object");
   if (raw.version !== 2) fail("unsupported version");
   if (typeof raw.id !== "string" || raw.id.length === 0 || raw.id.length > 32) {
@@ -155,7 +161,17 @@ export function parseLevel(raw: unknown): Level {
     objects: readGrid(raw.objects, "objects", w, h, 0, OBJECT_KIND_COUNT - 1),
   };
 
+  return data;
+}
+
+// Validates untrusted JSON and turns it into a playable `Level`.
+export function parseLevel(raw: unknown): Level {
+  const data = parseLevelData(raw);
   const level = new Level(data);
+  if (!level.inBounds(data.start.x, data.start.y)) fail("start is outside the map");
+  if (data.finish && !level.inBounds(data.finish.x, data.finish.y)) {
+    fail("finish is outside the map");
+  }
   if (level.isBlocked(data.start.x, data.start.y)) fail("start is not walkable");
   if (data.finish && level.isBlocked(data.finish.x, data.finish.y)) {
     fail("finish is not walkable");

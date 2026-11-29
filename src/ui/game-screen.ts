@@ -10,7 +10,17 @@ import { startLoop } from "./loop";
 import type { Screen } from "./screen";
 
 const CONFETTI_SHAPES = ["square", "pentagram", "rectangle", "hexagram", "dodecagram", "wavy-line"];
-const CONFETTI_COLORS = ["yellow", "white", "green", "blue", "red", "pink", "purple", "cyan", "orange"];
+const CONFETTI_COLORS = [
+  "yellow",
+  "white",
+  "green",
+  "blue",
+  "red",
+  "pink",
+  "purple",
+  "cyan",
+  "orange",
+];
 
 function randomItem<T>(items: readonly T[]): T {
   return items[Math.floor(Math.random() * items.length)] as T;
@@ -29,15 +39,17 @@ function createConfetti(count = 90): HTMLElement {
 
 export interface GameScreenConfig {
   level: Level;
-  /** Small caption under the title, e.g. the seed of a generated maze. */
+  // Small caption under the title, e.g. the seed of a generated maze.
   subtitle: string | null;
-  /** What happens after the finish countdown, e.g. "Next level". */
+  // Text of the button in the corner that leaves the game.
+  exitLabel: string;
+  // What happens after the finish countdown, e.g. "Next level".
   finishLabel: string;
 }
 
 export interface GameCallbacks {
   onExit(): void;
-  /** Called when the finish countdown ends. */
+  // Called when the finish countdown ends.
   onContinue(): void;
 }
 
@@ -61,22 +73,21 @@ export class GameScreen implements Screen {
     });
     const title = el("button", {
       className: "game__title",
-      text: "The MAZE Game",
+      text: config.exitLabel,
       attrs: { type: "button" },
     });
     title.addEventListener("click", callbacks.onExit);
 
     const hud = el("div", { className: "game__hud" }, title);
-    if (config.subtitle) hud.append(el("p", { className: "game__subtitle", text: config.subtitle }));
+    if (config.subtitle)
+      hud.append(el("p", { className: "game__subtitle", text: config.subtitle }));
 
     root.replaceChildren(el("main", { className: "game" }, canvas, hud, this.createDpad()));
 
     const game = new Game(level, { onFinish: () => this.showFinish() });
     const renderer = new Renderer(canvas, assets, skin);
 
-    this.resizeObserver = new ResizeObserver(() =>
-      renderer.resize(level.width, level.height),
-    );
+    this.resizeObserver = new ResizeObserver(() => renderer.resize(level.width, level.height));
     this.resizeObserver.observe(canvas);
     renderer.resize(level.width, level.height);
 
@@ -93,7 +104,7 @@ export class GameScreen implements Screen {
     window.clearInterval(this.countdownTimer);
   }
 
-  /** On-screen arrows, shown only on touch devices (see CSS). */
+  // On-screen arrows, shown only on touch devices (see CSS).
   private createDpad(): HTMLElement {
     const buttons: Array<[string, string, Direction]> = [
       ["up", "▲", Direction.Up],

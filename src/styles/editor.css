@@ -1,0 +1,114 @@
+.editor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: #0d4f73;
+  color: #fff;
+}
+
+.editor__bar {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  padding: 0.6rem max(0.75rem, env(safe-area-inset-left));
+  padding-top: max(0.6rem, env(safe-area-inset-top));
+  background: #0a3f5c;
+  border-bottom: 2px solid rgba(255, 255, 255, 0.25);
+}
+
+.editor__tools,
+.editor__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.tool {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.1rem;
+  min-width: 3.6rem;
+  padding: 0.25rem 0.4rem;
+  font-size: 0.7rem;
+  font-weight: 900;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid transparent;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.tool canvas {
+  width: 32px;
+  height: 32px;
+  image-rendering: pixelated;
+}
+.tool:hover {
+  background: rgba(255, 255, 255, 0.18);
+}
+.tool[aria-pressed="true"] {
+  border-color: #ffd54a;
+  background: rgba(255, 213, 74, 0.2);
+}
+
+.editor__name,
+.editor__actions select {
+  padding: 0.3rem 0.5rem;
+  font-size: 0.85rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 6px;
+}
+.editor__actions select option {
+  color: #000;
+}
+.editor__name {
+  width: 11rem;
+}
+
+.editor__status {
+  font-size: 0.8rem;
+}
+.editor__message {
+  min-height: 1.1em;
+  color: #ffd54a;
+}
+.editor__issues {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 1rem;
+}
+.issue--ok::before {
+  content: "✓ ";
+  color: #7be07b;
+}
+.issue--error::before {
+  content: "✗ ";
+  color: #ff7b7b;
+}
+.issue--warning::before {
+  content: "⚠ ";
+  color: #ffb300;
+}
+.editor__hint {
+  font-size: 0.7rem;
+  opacity: 0.75;
+}
+
+.editor__stage {
+  flex: 1;
+  min-height: 0;
+  padding: 0.5rem;
+}
+.editor__stage canvas {
+  cursor: crosshair;
+}
+
+@media (pointer: coarse) {
+  .editor__hint {
+    display: none;
+  }
+}

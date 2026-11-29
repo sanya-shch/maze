@@ -29,6 +29,7 @@ function titleLine(value: string): HTMLElement {
 export interface HomeCallbacks {
   onPlay(): void;
   onRandom(difficulty: Difficulty): void;
+  onEditor(): void;
 }
 
 export class HomeScreen implements Screen {
@@ -52,6 +53,7 @@ export class HomeScreen implements Screen {
     const playButton = button("Play");
     const randomButton = button("Random maze");
     const difficultyButton = button("");
+    const editorButton = button("Map editor");
     const skinButton = button("Change skin");
     const renderDifficulty = (): void => {
       difficultyButton.textContent = `Difficulty: ${DIFFICULTIES[this.difficulty].label}`;
@@ -70,10 +72,10 @@ export class HomeScreen implements Screen {
           titleLine("Game"),
         ),
         el("div", { className: "home__zone" }, canvas),
-        el("div", { className: "home__actions" }, playButton, randomButton, difficultyButton, skinButton),
+        el("div", { className: "home__actions" }, playButton, randomButton, difficultyButton, editorButton, skinButton),
         el("p", {
           className: "info",
-          text: "SPACE: change skin | ENTER: play | R: random maze",
+          text: "SPACE: change skin | ENTER: play | R: random maze | E: map editor",
         }),
       ),
     );
@@ -99,11 +101,13 @@ export class HomeScreen implements Screen {
       onSpace: changeSkin,
       onKey: (key) => {
         if (key === "r") playRandom();
+        else if (key === "e") callbacks.onEditor();
       },
     });
     playButton.addEventListener("click", callbacks.onPlay);
     randomButton.addEventListener("click", playRandom);
     difficultyButton.addEventListener("click", changeDifficulty);
+    editorButton.addEventListener("click", callbacks.onEditor);
     skinButton.addEventListener("click", changeSkin);
 
     this.resizeObserver = new ResizeObserver(() => renderer.resize(width, height));

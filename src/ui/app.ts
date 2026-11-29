@@ -1,3 +1,5 @@
+import { LevelEditor } from "../core/editor";
+import type { Level } from "../core/level";
 import { LEVELS } from "../data/levels";
 import {
   type Difficulty,
@@ -8,15 +10,17 @@ import {
   randomSeed,
 } from "../core/generator";
 import { loadAssets, type Assets } from "../render/assets";
-import { DEFAULT_DIFFICULTY, loadDifficulty, loadSkin } from "../storage";
+import { DEFAULT_DIFFICULTY, loadDifficulty, loadDraft, loadSkin } from "../storage";
 import { el } from "./dom";
+import { EditorScreen } from "./editor-screen";
 import { GameScreen, type GameScreenConfig } from "./game-screen";
 import { HomeScreen } from "./home-screen";
 import type { Screen } from "./screen";
 
 type Session =
   | { kind: "classic"; index: number }
-  | { kind: "random"; seed: string; difficulty: Difficulty };
+  | { kind: "random"; seed: string; difficulty: Difficulty }
+  | { kind: "test"; level: Level };
 
 function createLoader(): HTMLElement {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -25,10 +29,14 @@ function createLoader(): HTMLElement {
   circle.setAttribute("cy", "70");
   circle.setAttribute("r", "70");
   svg.append(circle);
-  return el("div", { className: "loader", attrs: { role: "status", "aria-label": "Loading" } }, svg);
+  return el(
+    "div",
+    { className: "loader", attrs: { role: "status", "aria-label": "Loading" } },
+    svg,
+  );
 }
 
-/** `?seed=abc123&difficulty=hard` opens that exact maze. Both values are validated. */
+// `?seed=abc123&difficulty=hard` opens that exact maze. Both values are validated.
 function sharedSession(): Session | null {
   const params = new URLSearchParams(window.location.search);
   const seed = normalizeSeed(params.get("seed"));
@@ -41,10 +49,12 @@ function sharedSession(): Session | null {
   };
 }
 
-/** Owns the current screen and switches between them. */
+// Owns the current screen and switches between them.
 export class App {
   private current: Screen | null = null;
   private assets: Assets | null = null;
+  // Kept between screens so a test play returns to the same unsaved map.
+  private editor: LevelEditor | null = null;
 
   constructor(private readonly root: HTMLElement) {}
 
@@ -55,7 +65,10 @@ export class App {
     } catch (error) {
       console.error(error);
       this.root.replaceChildren(
-        el("p", { className: "fatal", text: "Could not load game assets. Please reload the page." }),
+        el("p", {
+          className: "fatal",
+          text: "Could not load game assets. Please reload the page.",
+        }),
       );
       return;
     }
@@ -77,26 +90,57 @@ export class App {
           onPlay: () => this.showGame({ kind: "classic", index: 0 }),
           onRandom: (difficulty) =>
             this.showGame({ kind: "random", seed: randomSeed(), difficulty }),
+          onEditor: () => this.showEditor(),
+        }),
+    );
+  }
+
+  private showEditor(): void {
+    this.editor ??= new LevelEditor(loadDraft() ?? LevelEditor.blank(27, 27).data);
+    const editor = this.editor;
+    this.show(
+      (assets) =>
+        new EditorScreen(this.root, assets, loadSkin(), editor, {
+          onExit: () => this.showHome(),
+          onTest: (level) => this.showGame({ kind: "test", level }),
         }),
     );
   }
 
   private showGame(session: Session): void {
     this.show((assets) => {
-      const { config, onContinue } = this.describe(session);
+      const { config, onContinue, onExit } = this.describe(session);
       return new GameScreen(this.root, assets, loadSkin(), config, {
-        onExit: () => this.showHome(),
+        onExit: onExit ?? (() => this.showHome()),
         onContinue,
       });
     });
   }
 
-  private describe(session: Session): { config: GameScreenConfig; onContinue: () => void } {
+  private describe(session: Session): {
+    config: GameScreenConfig;
+    onContinue: () => void;
+    onExit?: () => void;
+  } {
+    if (session.kind === "test") {
+      return {
+        config: {
+          level: session.level,
+          subtitle: "Test play",
+          exitLabel: "← Back to editor",
+          finishLabel: "Back to the editor",
+        },
+        onContinue: () => this.showEditor(),
+        onExit: () => this.showEditor(),
+      };
+    }
+
     if (session.kind === "random") {
       return {
         config: {
           level: generateLevel(session.seed, session.difficulty),
           subtitle: `Seed ${session.seed} · ${DIFFICULTIES[session.difficulty].label}`,
+          exitLabel: "The MAZE Game",
           finishLabel: "Next maze",
         },
         onContinue: () =>
@@ -111,6 +155,7 @@ export class App {
       config: {
         level,
         subtitle: null,
+        exitLabel: "The MAZE Game",
         finishLabel: isLast ? "To the main one" : "Next level",
       },
       onContinue: () =>
