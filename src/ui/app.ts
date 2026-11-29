@@ -1,0 +1,120 @@
+import { LEVELS } from "../data/levels";
+import {
+  type Difficulty,
+  DIFFICULTIES,
+  generateLevel,
+  isDifficulty,
+  normalizeSeed,
+  randomSeed,
+} from "../core/generator";
+import { loadAssets, type Assets } from "../render/assets";
+import { DEFAULT_DIFFICULTY, loadDifficulty, loadSkin } from "../storage";
+import { el } from "./dom";
+import { GameScreen, type GameScreenConfig } from "./game-screen";
+import { HomeScreen } from "./home-screen";
+import type { Screen } from "./screen";
+
+type Session =
+  | { kind: "classic"; index: number }
+  | { kind: "random"; seed: string; difficulty: Difficulty };
+
+function createLoader(): HTMLElement {
+  const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const circle = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+  circle.setAttribute("cx", "70");
+  circle.setAttribute("cy", "70");
+  circle.setAttribute("r", "70");
+  svg.append(circle);
+  return el("div", { className: "loader", attrs: { role: "status", "aria-label": "Loading" } }, svg);
+}
+
+/** `?seed=abc123&difficulty=hard` opens that exact maze. Both values are validated. */
+function sharedSession(): Session | null {
+  const params = new URLSearchParams(window.location.search);
+  const seed = normalizeSeed(params.get("seed"));
+  if (!seed) return null;
+  const difficulty = params.get("difficulty");
+  return {
+    kind: "random",
+    seed,
+    difficulty: isDifficulty(difficulty) ? difficulty : DEFAULT_DIFFICULTY,
+  };
+}
+
+/** Owns the current screen and switches between them. */
+export class App {
+  private current: Screen | null = null;
+  private assets: Assets | null = null;
+
+  constructor(private readonly root: HTMLElement) {}
+
+  async start(): Promise<void> {
+    this.root.replaceChildren(createLoader());
+    try {
+      this.assets = await loadAssets();
+    } catch (error) {
+      console.error(error);
+      this.root.replaceChildren(
+        el("p", { className: "fatal", text: "Could not load game assets. Please reload the page." }),
+      );
+      return;
+    }
+    const shared = sharedSession();
+    if (shared) this.showGame(shared);
+    else this.showHome();
+  }
+
+  private show(create: (assets: Assets) => Screen): void {
+    if (!this.assets) return;
+    this.current?.destroy();
+    this.current = create(this.assets);
+  }
+
+  showHome(): void {
+    this.show(
+      (assets) =>
+        new HomeScreen(this.root, assets, loadSkin(), loadDifficulty(), {
+          onPlay: () => this.showGame({ kind: "classic", index: 0 }),
+          onRandom: (difficulty) =>
+            this.showGame({ kind: "random", seed: randomSeed(), difficulty }),
+        }),
+    );
+  }
+
+  private showGame(session: Session): void {
+    this.show((assets) => {
+      const { config, onContinue } = this.describe(session);
+      return new GameScreen(this.root, assets, loadSkin(), config, {
+        onExit: () => this.showHome(),
+        onContinue,
+      });
+    });
+  }
+
+  private describe(session: Session): { config: GameScreenConfig; onContinue: () => void } {
+    if (session.kind === "random") {
+      return {
+        config: {
+          level: generateLevel(session.seed, session.difficulty),
+          subtitle: `Seed ${session.seed} · ${DIFFICULTIES[session.difficulty].label}`,
+          finishLabel: "Next maze",
+        },
+        onContinue: () =>
+          this.showGame({ kind: "random", seed: randomSeed(), difficulty: session.difficulty }),
+      };
+    }
+
+    const level = LEVELS[session.index];
+    if (!level) throw new Error(`Unknown level index: ${session.index}`);
+    const isLast = session.index === LEVELS.length - 1;
+    return {
+      config: {
+        level,
+        subtitle: null,
+        finishLabel: isLast ? "To the main one" : "Next level",
+      },
+      onContinue: () =>
+        isLast ? this.showHome() : this.showGame({ kind: "classic", index: session.index + 1 }),
+    };
+  }
+}

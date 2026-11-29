@@ -1,0 +1,92 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  font-family: "Raleway", sans-serif;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  touch-action: none;
+}
+
+.btn {
+  padding: 0.6rem 1.4rem;
+  font-size: 1rem;
+  font-weight: 900;
+  color: #fff;
+  background: #249fde;
+  border: 2px solid rgba(255, 255, 255, 0.6);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.btn:hover,
+.btn:focus-visible {
+  background: #1b86bb;
+}
+
+.fatal {
+  color: #fff;
+  padding: 2rem;
+  text-align: center;
+}
+
+/* loader */
+.loader {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100%;
+  background: #0d7cb5;
+}
+.loader svg {
+  width: 150px;
+  height: 150px;
+  animation: rotate 2s linear infinite;
+}
+@keyframes rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.loader svg circle {
+  fill: none;
+  stroke-width: 10;
+  stroke: #fff;
+  stroke-linecap: round;
+  transform: translate(5px, 5px);
+  stroke-dasharray: 440;
+  stroke-dashoffset: 440;
+  animation: svg-circle-animate 4s linear infinite;
+}
+@keyframes svg-circle-animate {
+  0%,
+  100% {
+    stroke-dashoffset: 440;
+  }
+  50% {
+    stroke-dashoffset: 0;
+  }
+  50.1% {
+    stroke-dashoffset: 880;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loader svg,
+  .loader svg circle,
+  .text .letter span {
+    animation: none !important;
+  }
+}
