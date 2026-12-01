@@ -2,6 +2,7 @@ import { type Level, type LevelData, parseLevel } from "./level";
 import { ObjectKind } from "./objects";
 import { shortestPath } from "./pathfinding";
 import { type Rng, createRng } from "./rng";
+import { GRASS_TILE as GRASS, WATER_TILE as WATER } from "./tileset";
 
 export const DIFFICULTIES = {
   easy: { label: "Easy", cells: 9, braid: 0.15 },
@@ -27,10 +28,6 @@ export function randomSeed(): string {
   const [a = 0, b = 0] = crypto.getRandomValues(new Uint32Array(2));
   return (a.toString(36) + b.toString(36)).slice(0, 8);
 }
-
-// Ground tile ids in the forest tileset.
-const WATER = 8;
-const GRASS = 17;
 
 /**
  * Island in the water with a shore ring and a small peninsula in the middle of

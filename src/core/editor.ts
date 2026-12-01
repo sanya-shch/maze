@@ -2,11 +2,13 @@ import { buildForestGround } from "./generator";
 import { Level, type LevelData } from "./level";
 import { ObjectKind, isTree } from "./objects";
 import { shortestPath } from "./pathfinding";
-import { BLOCKING_GROUND } from "./tileset";
+import { type TerrainKind, findNarrowLand, reshoreAround } from "./terrain";
+import { BLOCKING_GROUND, GRASS_TILE, WATER_TILE } from "./tileset";
 import type { Point } from "./types";
 
 export type EditorTool =
   | { kind: "object"; object: ObjectKind } // ObjectKind.None erases
+  | { kind: "ground"; ground: TerrainKind } // water or grass; shores are drawn automatically
   | { kind: "start" }
   | { kind: "finish" };
 
@@ -145,6 +147,16 @@ export class LevelEditor {
         objects[x] = tool.object;
         break;
       }
+      case "ground": {
+        const makeWater = tool.ground === "water";
+        if (makeWater === onWater) return false;
+        if (makeWater && (isStart || isFinish)) return false;
+        this.recordSnapshot();
+        if (makeWater) objects[x] = ObjectKind.None; // nothing grows in water
+        (d.ground[y] as number[])[x] = makeWater ? WATER_TILE : GRASS_TILE;
+        reshoreAround(d, x, y);
+        break;
+      }
       case "start": {
         if (onWater || isStart || isFinish) return false;
         this.recordSnapshot();
@@ -229,6 +241,14 @@ export class LevelEditor {
       issues.push({
         severity: "warning",
         message: `${single} tree${single === 1 ? " is" : "s are"} one tile tall; trees look right when stacked two or more high.`,
+      });
+    }
+
+    const narrow = findNarrowLand(level).length;
+    if (narrow > 0) {
+      issues.push({
+        severity: "warning",
+        message: `${narrow} land tile${narrow === 1 ? " is" : "s are"} too narrow for the shore art; make strips of land at least two tiles wide.`,
       });
     }
     return issues;

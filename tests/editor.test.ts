@@ -20,6 +20,30 @@ describe("LevelEditor", () => {
     expect(LevelEditor.blank(2, 1000).data).toMatchObject({ width: 7, height: 51 });
   });
 
+  it("creates rectangular maps, including tall phone-friendly ones", () => {
+    for (const [width, height] of [
+      [11, 21],
+      [15, 27],
+      [21, 41],
+      [7, 51],
+      [51, 7],
+      [10, 24], // even width
+    ] as const) {
+      const editor = LevelEditor.blank(width, height);
+      expect(editor.data, `${width}x${height}`).toMatchObject({ width, height });
+      expect(editor.data.ground).toHaveLength(height);
+      expect(editor.data.ground.every((row) => row.length === width)).toBe(true);
+      expect(editor.data.start.y).toBeGreaterThan(editor.data.finish!.y);
+      expect(editor.validate()).toEqual([]);
+      expect(() => parseLevel(JSON.parse(editor.toJSON()))).not.toThrow();
+    }
+  });
+
+  it("clamps each side of a rectangular map separately", () => {
+    expect(LevelEditor.blank(3, 30).data).toMatchObject({ width: 7, height: 30 });
+    expect(LevelEditor.blank(30, 999).data).toMatchObject({ width: 30, height: 51 });
+  });
+
   it("places and erases objects", () => {
     const editor = LevelEditor.blank(15, 15);
     expect(editor.apply(rock, 3, 3)).toBe(true);

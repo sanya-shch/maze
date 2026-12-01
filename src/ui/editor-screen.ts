@@ -1,10 +1,23 @@
 import type { SkinId } from "../config";
-import { LevelEditor, type EditorTool, findSingleTrees } from "../core/editor";
+import {
+  EDITOR_MAX_SIZE,
+  EDITOR_MIN_SIZE,
+  LevelEditor,
+  type EditorTool,
+  findSingleTrees,
+} from "../core/editor";
 import { DIFFICULTIES, DIFFICULTY_ORDER, generateLevel, randomSeed } from "../core/generator";
 import { type Level, type LevelData, parseLevel, parseLevelData } from "../core/level";
 import { ObjectKind } from "../core/objects";
 import { shortestPath } from "../core/pathfinding";
-import { BLOCKING_GROUND, TILE_SOURCE_SIZE, tileSourceRect } from "../core/tileset";
+import { findNarrowLand } from "../core/terrain";
+import {
+  BLOCKING_GROUND,
+  GRASS_TILE,
+  TILE_SOURCE_SIZE,
+  WATER_TILE,
+  tileSourceRect,
+} from "../core/tileset";
 import type { Point } from "../core/types";
 import { LEVELS } from "../data/levels";
 import type { Assets } from "../render/assets";
@@ -16,34 +29,109 @@ import type { Screen } from "./screen";
 
 const MAX_IMPORT_BYTES = 1_000_000;
 
+type ToolGroup = "objects" | "terrain";
+
 interface ToolDef {
   label: string;
   tool: EditorTool;
   // Tile shown on the button, if the tool places a sprite.
   icon: number | null;
+  group: ToolGroup;
+  // Keyboard shortcut (lowercase).
+  key: string;
 }
 
+// The palette shows one row per group, in this order.
+const TOOL_GROUPS: readonly { id: ToolGroup; label: string }[] = [
+  { id: "objects", label: "Objects" },
+  { id: "terrain", label: "Terrain" },
+];
+
+// Order matters: `toolIndex` is an index into this list.
 const TOOLS: readonly ToolDef[] = [
-  { label: "Tree", tool: { kind: "object", object: ObjectKind.TreeA }, icon: 5 },
-  { label: "Tree 2", tool: { kind: "object", object: ObjectKind.TreeB }, icon: 6 },
-  { label: "Rock", tool: { kind: "object", object: ObjectKind.Rock }, icon: 21 },
-  { label: "Bush", tool: { kind: "object", object: ObjectKind.Bush }, icon: 22 },
-  { label: "Pebble", tool: { kind: "object", object: ObjectKind.Pebble }, icon: 23 },
-  { label: "Shrub", tool: { kind: "object", object: ObjectKind.Shrub }, icon: 24 },
-  { label: "Log", tool: { kind: "object", object: ObjectKind.Log }, icon: 25 },
-  { label: "Erase", tool: { kind: "object", object: ObjectKind.None }, icon: null },
-  { label: "Start", tool: { kind: "start" }, icon: null },
-  { label: "Finish", tool: { kind: "finish" }, icon: null },
+  {
+    label: "Tree",
+    tool: { kind: "object", object: ObjectKind.TreeA },
+    icon: 5,
+    group: "objects",
+    key: "1",
+  },
+  {
+    label: "Tree 2",
+    tool: { kind: "object", object: ObjectKind.TreeB },
+    icon: 6,
+    group: "objects",
+    key: "2",
+  },
+  {
+    label: "Rock",
+    tool: { kind: "object", object: ObjectKind.Rock },
+    icon: 21,
+    group: "objects",
+    key: "3",
+  },
+  {
+    label: "Bush",
+    tool: { kind: "object", object: ObjectKind.Bush },
+    icon: 22,
+    group: "objects",
+    key: "4",
+  },
+  {
+    label: "Pebble",
+    tool: { kind: "object", object: ObjectKind.Pebble },
+    icon: 23,
+    group: "objects",
+    key: "5",
+  },
+  {
+    label: "Shrub",
+    tool: { kind: "object", object: ObjectKind.Shrub },
+    icon: 24,
+    group: "objects",
+    key: "6",
+  },
+  {
+    label: "Log",
+    tool: { kind: "object", object: ObjectKind.Log },
+    icon: 25,
+    group: "objects",
+    key: "7",
+  },
+  {
+    label: "Erase",
+    tool: { kind: "object", object: ObjectKind.None },
+    icon: null,
+    group: "objects",
+    key: "8",
+  },
+  { label: "Start", tool: { kind: "start" }, icon: null, group: "objects", key: "9" },
+  { label: "Finish", tool: { kind: "finish" }, icon: null, group: "objects", key: "0" },
+  {
+    label: "Water",
+    tool: { kind: "ground", ground: "water" },
+    icon: WATER_TILE,
+    group: "terrain",
+    key: "w",
+  },
+  {
+    label: "Grass",
+    tool: { kind: "ground", ground: "grass" },
+    icon: GRASS_TILE,
+    group: "terrain",
+    key: "g",
+  },
 ];
 const OBJECT_NAMES = ["empty", "tree", "tree 2", "rock", "bush", "pebble", "shrub", "log"] as const;
 const ERASE: EditorTool = { kind: "object", object: ObjectKind.None };
-// Keys 1..9, 0 select the tools in order.
-const TOOL_KEYS = "1234567890";
 
 const TEMPLATES: readonly { value: string; label: string }[] = [
   { value: "blank-15", label: "Blank 15×15" },
   { value: "blank-27", label: "Blank 27×27" },
   { value: "blank-41", label: "Blank 41×41" },
+  { value: "blank-11x21", label: "Blank 11×21 (portrait, phone)" },
+  { value: "blank-15x27", label: "Blank 15×27 (portrait)" },
+  { value: "blank-21x41", label: "Blank 21×41 (portrait, tall)" },
   ...DIFFICULTY_ORDER.map((d) => ({
     value: `random-${d}`,
     label: `Random (${DIFFICULTIES[d].label})`,
@@ -54,8 +142,11 @@ const TEMPLATES: readonly { value: string; label: string }[] = [
 function templateData(value: string): LevelData | null {
   const [kind, arg = ""] = value.split("-");
   if (kind === "blank") {
-    const size = Number(arg);
-    return Number.isInteger(size) ? LevelEditor.blank(size, size).data : null;
+    // "27" is a square map, "15x27" is 15 wide and 27 tall.
+    const [width, height = width] = arg.split("x").map(Number);
+    return Number.isInteger(width) && Number.isInteger(height)
+      ? LevelEditor.blank(width as number, height as number).data
+      : null;
   }
   if (kind === "random") {
     const difficulty = DIFFICULTY_ORDER.find((d) => d === arg);
@@ -106,6 +197,8 @@ export class EditorScreen implements Screen {
   private readonly redoButton: HTMLButtonElement;
   private readonly testButton: HTMLButtonElement;
   private readonly nameInput: HTMLInputElement;
+  private readonly widthInput: HTMLInputElement;
+  private readonly heightInput: HTMLInputElement;
   private readonly messageEl: HTMLElement;
   private readonly issuesEl: HTMLElement;
   private readonly canvas: HTMLCanvasElement;
@@ -137,24 +230,37 @@ export class EditorScreen implements Screen {
       },
     });
 
-    // tool palette
+    // tool palette: one row per group
     const palette = el("div", {
       className: "editor__tools",
       attrs: { role: "group", "aria-label": "Tools" },
     });
-    TOOLS.forEach((def, index) => {
-      const b = el("button", {
-        className: "tool",
-        attrs: { type: "button", title: `${def.label} (${TOOL_KEYS[index]})` },
+    for (const group of TOOL_GROUPS) {
+      const row = el(
+        "div",
+        { className: "editor__toolrow", attrs: { role: "group", "aria-label": group.label } },
+        el("span", {
+          className: "editor__toollabel",
+          text: group.label,
+          attrs: { "aria-hidden": "true" },
+        }),
+      );
+      TOOLS.forEach((def, index) => {
+        if (def.group !== group.id) return;
+        const b = el("button", {
+          className: "tool",
+          attrs: { type: "button", title: `${def.label} (${def.key.toUpperCase()})` },
+        });
+        if (def.icon !== null) b.append(this.createIcon(def.icon));
+        b.append(el("span", { text: def.label }));
+        b.addEventListener("click", () => {
+          this.selectTool(index);
+        });
+        this.toolButtons[index] = b;
+        row.append(b);
       });
-      if (def.icon !== null) b.append(this.createIcon(def.icon));
-      b.append(el("span", { text: def.label }));
-      b.addEventListener("click", () => {
-        this.selectTool(index);
-      });
-      this.toolButtons.push(b);
-      palette.append(b);
-    });
+      palette.append(row);
+    }
 
     // actions
     this.undoButton = button("Undo", () => {
@@ -185,6 +291,32 @@ export class EditorScreen implements Screen {
       this.loadTemplate(templateSelect.value);
     });
     const backButton = button("Back", callbacks.onExit);
+
+    const sizeInput = (label: string): HTMLInputElement =>
+      el("input", {
+        className: "editor__size",
+        attrs: {
+          type: "number",
+          min: String(EDITOR_MIN_SIZE),
+          max: String(EDITOR_MAX_SIZE),
+          step: "1",
+          inputmode: "numeric",
+          "aria-label": label,
+        },
+      });
+    this.widthInput = sizeInput("Map width in tiles");
+    this.heightInput = sizeInput("Map height in tiles");
+    const newMapButton = button("New blank map", () => {
+      this.createBlankMap();
+    });
+    const sizeGroup = el(
+      "div",
+      { className: "editor__sizegroup", attrs: { role: "group", "aria-label": "Map size" } },
+      this.widthInput,
+      el("span", { text: "×", attrs: { "aria-hidden": "true" } }),
+      this.heightInput,
+      newMapButton,
+    );
 
     this.nameInput = el("input", {
       className: "editor__name",
@@ -218,13 +350,14 @@ export class EditorScreen implements Screen {
             importButton,
             templateSelect,
             loadButton,
+            sizeGroup,
             backButton,
             importInput,
           ),
           el("div", { className: "editor__status" }, this.messageEl, this.issuesEl),
           el("p", {
             className: "editor__hint",
-            text: "Left click / drag: paint · Right click: erase · 1-9, 0: tools · Ctrl+Z / Ctrl+Y: undo / redo · Keyboard: Tab to the map, arrows move, Enter / Space paints, Delete erases",
+            text: "Left click / drag: paint · Right click: erase object · 1-9, 0, W, G: tools · Ctrl+Z / Ctrl+Y: undo / redo · Keyboard: Tab to the map, arrows move, Enter / Space paints, Delete erases",
           }),
         ),
         el("div", { className: "editor__stage" }, this.canvas),
@@ -248,7 +381,7 @@ export class EditorScreen implements Screen {
     });
     this.resizeObserver.observe(this.canvas);
     this.selectTool(this.toolIndex);
-    this.nameInput.value = this.editor.data.name;
+    this.syncInputs();
     this.relayout();
     this.refresh();
 
@@ -257,7 +390,7 @@ export class EditorScreen implements Screen {
       this.dirty = false;
       this.renderer.renderEditor(this.editor.level, {
         hover: this.hover,
-        warnings: findSingleTrees(this.editor.level),
+        warnings: [...findSingleTrees(this.editor.level), ...findNarrowLand(this.editor.level)],
         showGrid: true,
       });
     });
@@ -333,8 +466,31 @@ export class EditorScreen implements Screen {
     if (this.editor.redo()) this.afterBulkChange();
   }
 
-  private afterBulkChange(message = ""): void {
+  // Shows the current map's name and size in the toolbar fields.
+  private syncInputs(): void {
     this.nameInput.value = this.editor.data.name;
+    this.widthInput.value = String(this.editor.data.width);
+    this.heightInput.value = String(this.editor.data.height);
+  }
+
+  private createBlankMap(): void {
+    const width = Number(this.widthInput.value);
+    const height = Number(this.heightInput.value);
+    if (!Number.isInteger(width) || !Number.isInteger(height)) {
+      this.refresh("Enter the width and the height as whole numbers.");
+      return;
+    }
+    const clamped = [width, height].some((n) => n < EDITOR_MIN_SIZE || n > EDITOR_MAX_SIZE);
+    this.editor.replace(LevelEditor.blank(width, height).data);
+    this.afterBulkChange(
+      clamped
+        ? `Size limited to ${String(EDITOR_MIN_SIZE)}–${String(EDITOR_MAX_SIZE)} tiles. Use Undo to go back.`
+        : "New map created. Use Undo to go back.",
+    );
+  }
+
+  private afterBulkChange(message = ""): void {
+    this.syncInputs();
     this.persist();
     this.relayout();
     this.refresh(message);
@@ -487,8 +643,8 @@ export class EditorScreen implements Screen {
       event.preventDefault();
       this.redo();
     } else if (!event.ctrlKey && !event.metaKey && !event.altKey) {
-      const index = TOOL_KEYS.indexOf(event.key);
-      if (event.key.length === 1 && index !== -1 && index < TOOLS.length) this.selectTool(index);
+      const index = TOOLS.findIndex((def) => def.key === key);
+      if (index !== -1) this.selectTool(index);
     }
   };
 }

@@ -16,12 +16,27 @@
   border-bottom: 2px solid rgba(255, 255, 255, 0.25);
 }
 
-.editor__tools,
+.editor__tools {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.editor__toolrow,
 .editor__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0.4rem;
+}
+
+.editor__toollabel {
+  width: 4.2rem;
+  font-size: 0.65rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.7;
 }
 
 .tool {
@@ -68,6 +83,21 @@
   width: 11rem;
 }
 
+.editor__sizegroup {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.editor__size {
+  width: 4rem;
+  padding: 0.3rem 0.4rem;
+  font-size: 0.85rem;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 6px;
+}
+
 .editor__status {
   font-size: 0.8rem;
 }
@@ -110,5 +140,12 @@
 @media (pointer: coarse) {
   .editor__hint {
     display: none;
+  }
+}
+
+@media (max-width: 800px) {
+  .editor__toollabel {
+    width: 100%;
+    margin-bottom: -0.2rem;
   }
 }
