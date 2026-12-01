@@ -76,7 +76,7 @@ export class Renderer {
 
     this.tileSize = this.options.fitWorld
       ? Math.max(1, Math.floor(Math.min(width / worldColumns, height / worldRows)))
-      : chooseTileSize(width, height);
+      : chooseTileSize(width, height, worldColumns, worldRows);
 
     const radius = Math.hypot(width, height) / 2;
     const gradient = this.ctx.createRadialGradient(

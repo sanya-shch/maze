@@ -18,11 +18,22 @@ describe("cameraOffset", () => {
 });
 
 describe("chooseTileSize", () => {
+  const CANDIDATES = [48, 72, 96, 144, 192];
+
   it("shows a comparable amount of world on different screens", () => {
-    const phone = chooseTileSize(390 * 3, 844 * 3);
-    const desktop = chooseTileSize(1920, 1080);
-    expect([48, 72, 96, 144, 192]).toContain(phone);
-    expect([48, 72, 96, 144, 192]).toContain(desktop);
-    expect(chooseTileSize(100, 100)).toBe(48);
+    expect(CANDIDATES).toContain(chooseTileSize(390 * 3, 844 * 3, 100, 100));
+    expect(CANDIDATES).toContain(chooseTileSize(1920, 1080, 100, 100));
+    expect(chooseTileSize(100, 100, 100, 100)).toBe(48);
+  });
+
+  it("never leaves empty bars around a small world", () => {
+    // 19x19 maze on a tall phone: the base size would leave bars above and below
+    const size = chooseTileSize(780, 1688, 19, 19);
+    expect(size * 19).toBeGreaterThanOrEqual(1688);
+    expect(size * 19).toBeGreaterThanOrEqual(780);
+  });
+
+  it("keeps the preferred size when the world is large", () => {
+    expect(chooseTileSize(1920, 1080, 43, 43)).toBe(96);
   });
 });
