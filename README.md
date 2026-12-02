@@ -6,7 +6,7 @@ Play the bundled levels, get a fresh random maze from a seed in three difficulti
 Written in plain **TypeScript** with **Canvas 2D** and bundled with **Vite**; the only runtime dependency is a self-hosted font. Works with keyboard, mouse and touch, on phones and desktops.
 
 ![Home](docs/screenshots/main.png)
-![Game](docs/screenshots/game.png) 
+![Game](docs/screenshots/game.png)
 ![Editor](docs/screenshots/editor.png)
 
 ## Features
