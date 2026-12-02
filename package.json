@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "A tile-based forest maze game with a scrolling camera, written in plain TypeScript.",
+  "description": "A pixel-art forest maze game with seeded random mazes and a built-in map editor, written in plain TypeScript with Canvas 2D.",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
